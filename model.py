@@ -7,6 +7,7 @@ G = 5      #groupsize
 M = 4      #minimum number of stag hunters for success
 PI_S = 4.0 #yield of stag
 PI_H = 1.0 #yield of hare
+MU = 1e-3  #mutation rate
 
 #0 = Story 1/Hare
 #1 = Story 2/Stag
@@ -70,5 +71,46 @@ def hunting_round(population):
     #4. Expansion: Active Preference Switching (
 
     return hunting_group, payoffs
+
+
+def moran_step(population, omega):
+    total_payoff = np.zeros(N) #how much did person X win
+    participation = np.zeros(N) #how many times did person X participate 
+    
+    #5. Average pay_off calculation => total_payoff / participation
+
+    for _ in range(20):
+        hunting_group, payoffs = hunting_round(population)
+        participation[hunting_group] += 1       #participatie per ronde met 1 verhogen
+        total_payoff[hunting_group] += payoffs     #payoff per ronde van person X optelen 
+    
+    #result: average pay_off per person in an array fe: [1.0, 2.5, 0.0, 4.0, ...]
+    avg_payoff = np.divide(total_payoff, participation, out=np.zeros_like(total_payoff), where=participation > 0 )
+
+    #6. Calculate the fitness of each person & birth probabilities 
+        #Moran-proces bepaalt wie de grootste kans krijgt om zich voort te planten.
+    fitness = 1 + omega * avg_payoff
+    probs = fitness / np.sum(fitness)
+
+    #7. Birth and mutation
+        #child choses strategy of parent with highest fitness
+    parent_idx = np.random.choice(N, p=probs) #weighted by  fitness
+    child_strat = population[parent_idx]
+
+    if np.random.rand() < MU:
+        other_strategies = [s for s in range(len(strategies)) if s != child_strat]
+        child_strat = np.random.choice(other_strategies) #bij mutatie een random andere strategie kiezen buiten zijn eigen 
+    
+    #8. Death (replace a random individual from the population)
+    death_idx = np.random.randint(N)
+    population[death_idx] = child_strat
+    
+
+
+
+
+    
+
+
 
 population = np.zeros(N, dtype=int)
