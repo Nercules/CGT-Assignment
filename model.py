@@ -34,7 +34,6 @@ labels = [
     "(S,S,2)"
 ]
 
-
 def hunting_round(population):
         #random G(5) from population (no replace!)
     hunting_group = np.random.choice(len(population), G, replace = False)
@@ -73,7 +72,6 @@ def hunting_round(population):
 
     return hunting_group, payoffs
 
-
 def moran_step(population, omega):
     total_payoff = np.zeros(N) #how much did person X win
     participation = np.zeros(N) #how many times did person X participate 
@@ -105,8 +103,6 @@ def moran_step(population, omega):
     #8. Death (replace a random individual from the population)
     death_idx = np.random.randint(N)
     population[death_idx] = child_strat
-    
-
 
 def exact_payoffs(counts):
     #Exact expected payoff per strategy given population
@@ -146,7 +142,6 @@ def exact_payoffs(counts):
 
     return payoffs
 
-
 def exact_moran_step(counts, omega):
     #execute 1 exact Moran-stap
     fitness = 1.0 + omega * exact_payoffs(counts)
@@ -162,10 +157,3 @@ def exact_moran_step(counts, omega):
     death = np.random.choice(len(strategies), p=counts / N)
     counts[death] -= 1
     counts[child] += 1
-
-
-    
-
-
-
-population = np.zeros(N, dtype=int)
