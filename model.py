@@ -6,6 +6,9 @@ import math
 PI_S = 4.0 #yield of stag
 PI_H = 1.0 #yield of hare
 MU = 1e-3  #mutation rate
+N = 32     #population size
+G = 5      #group size
+M = 4      #minimum number of stag hunters required for a successful hunt
 
 #0 = Story 1/Hare
 #1 = Story 2/Stag
