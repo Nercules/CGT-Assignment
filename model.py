@@ -1,6 +1,10 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import math
+import random
+from bisect import bisect_right
+from functools import lru_cache
+from itertools import accumulate
 
 #Parameters
 PI_S = 4.0 #yield of stag
@@ -155,5 +159,25 @@ def exact_moran_step(counts, omega):
         child = parent
 
     death = np.random.choice(len(strategies), p=counts / N)
+    counts[death] -= 1
+    counts[child] += 1
+
+# Faster version of the Moran step; the model itself is unchanged
+# 1) payoffs are cached for each population state
+# 2) parent and death are drawn using cumulative sums and binary search instead of random.choice with is much faster for only 8 options
+# Note: call cached_payoffs.cache_clear() to clear the cache if you change N, G, M, PI_H, PI_S, or strategies
+
+@lru_cache(maxsize=None)
+def cached_payoffs(counts):
+    return exact_payoffs(np.array(counts)).tolist()
+
+def exact_moran_step_cached(counts, omega):
+    pay = cached_payoffs(tuple(counts))
+    cum = list(accumulate(n * (1 + omega * p) for n, p in zip(counts, pay)))
+    parent = bisect_right(cum, random.random() * cum[-1])
+    child = parent
+    if random.random() < MU:
+        child = random.choice([s for s in range(len(strategies)) if s != parent])
+    death = bisect_right(list(accumulate(counts)), random.randrange(N))
     counts[death] -= 1
     counts[child] += 1
