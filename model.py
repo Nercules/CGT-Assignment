@@ -38,75 +38,64 @@ labels = [
     "(S,S,2)"
 ]
 
-def hunting_round(population):
-        #random G(5) from population (no replace!)
-    hunting_group = np.random.choice(len(population), G, replace = False)
+def hunting_round(population, switch_prob=0.0, sunk_cost=0.0):
+    hunting_group = np.random.choice(len(population), G, replace=False)
 
-    #1. Groupthink: one group representative will be chosen randomly from the hunting_group 
+    # 1. Groupthink
     group_representative = np.random.choice(hunting_group)
-    rep_strat_idx = population[group_representative]
-    rep_strategy = strategies[rep_strat_idx]
+    group_belief = strategies[population[group_representative]][2]
 
-        #story 1 of 2 gets chosen
-    group_belief = rep_strategy[2]
+    # 2. Acties op basis van group_belief
+    all_actions = [strategies[population[i]][group_belief] for i in hunting_group]
+    stag_count = sum(all_actions)
 
-    #2. Gedragsregel per jager gekozen base on group_belief
-    all_actions = []
-    for i in hunting_group:
-        strat_idx = population[i] #which strategy has this person (from 0 - 7)
-        action = strategies[strat_idx][group_belief] #which action of i belongs to groupsbelief (hare/stag)
-        all_actions.append(action) #add all these actions in the list
-    
-    #Na deze loop is all_actions een lijst met vijf 0/1 [0, 1, 1, 1, 1].
-
-    stag_count = sum(all_actions) # 0 + 1 + 1 + 1 + 1 = 4 -> 0 wordt geskipt
-
-    #3. Payoff distribution:
+    # 3. Payoff distribution
     payoffs = np.zeros(G)
     for i, action in enumerate(all_actions):
         if action == 0:
             payoffs[i] = PI_H
-        else: 
-            if stag_count >= M:
-                payoffs[i] = PI_S
-            else:
-                payoffs[i] = 0.0
-    
-    #4. Expansion: Active Preference Switching (
+        else:
+            payoffs[i] = PI_S if stag_count >= M else 0.0
+
+    # 4. Optioneel: Active Preference Switching
+    if switch_prob > 0:
+        for i, agent_idx in enumerate(hunting_group):
+            strat_idx = population[agent_idx]
+            if strategies[strat_idx][2] != group_belief:
+                if (payoffs[i] - sunk_cost) > PI_H and np.random.rand() < switch_prob:
+                    population[agent_idx] = strat_idx ^ 1
 
     return hunting_group, payoffs
 
-def moran_step(population, omega):
-    total_payoff = np.zeros(N) #how much did person X win
-    participation = np.zeros(N) #how many times did person X participate 
-    
-    #5. Average pay_off calculation => total_payoff / participation
+
+def moran_step(population, omega, switch_prob=0.0, sunk_cost=0.0):
+    total_payoff = np.zeros(N)
+    participation = np.zeros(N)
 
     for _ in range(20):
-        hunting_group, payoffs = hunting_round(population)
-        participation[hunting_group] += 1       #participatie per ronde met 1 verhogen
-        total_payoff[hunting_group] += payoffs     #payoff per ronde van person X optelen 
-    
-    #result: average pay_off per person in an array fe: [1.0, 2.5, 0.0, 4.0, ...]
-    avg_payoff = np.divide(total_payoff, participation, out=np.zeros_like(total_payoff), where=participation > 0 )
+        hunting_group, payoffs = hunting_round(population, switch_prob, sunk_cost)
+        participation[hunting_group] += 1
+        total_payoff[hunting_group] += payoffs
 
-    #6. Calculate the fitness of each person & birth probabilities 
-        #Moran-proces bepaalt wie de grootste kans krijgt om zich voort te planten.
-    fitness = 1 + omega * avg_payoff
+    avg_payoff = np.divide(
+        total_payoff, participation,
+        out=np.zeros_like(total_payoff),
+        where=participation > 0
+    )
+
+    fitness = 1.0 + omega * avg_payoff
     probs = fitness / np.sum(fitness)
 
-    #7. Birth and mutation
-        #child choses strategy of parent with highest fitness
-    parent_idx = np.random.choice(N, p=probs) #weighted by  fitness
+    parent_idx = np.random.choice(N, p=probs)
     child_strat = population[parent_idx]
 
     if np.random.rand() < MU:
         other_strategies = [s for s in range(len(strategies)) if s != child_strat]
-        child_strat = np.random.choice(other_strategies) #bij mutatie een random andere strategie kiezen buiten zijn eigen 
-    
-    #8. Death (replace a random individual from the population)
+        child_strat = np.random.choice(other_strategies)
+
     death_idx = np.random.randint(N)
     population[death_idx] = child_strat
+
 
 def exact_payoffs(counts):
     #Exact expected payoff per strategy given population
