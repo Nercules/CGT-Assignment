@@ -224,3 +224,6 @@ __marimo__/
 
 # paper
 s41599-022-01095-7.pdf
+
+# for mac
+.DS_Store
