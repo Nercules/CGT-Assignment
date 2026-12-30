@@ -45,7 +45,7 @@ def hunting_round(population, switch_prob=0.0, sunk_cost=0.0):
     group_representative = np.random.choice(hunting_group)
     group_belief = strategies[population[group_representative]][2]
 
-    # 2. Acties op basis van group_belief
+    # 2. Action chosen based on group_belief
     all_actions = [strategies[population[i]][group_belief] for i in hunting_group]
     stag_count = sum(all_actions)
 
@@ -57,13 +57,14 @@ def hunting_round(population, switch_prob=0.0, sunk_cost=0.0):
         else:
             payoffs[i] = PI_S if stag_count >= M else 0.0
 
-    # 4. Optioneel: Active Preference Switching
+    # 4. Extnesion: Active Preference Switching
     if switch_prob > 0:
         for i, agent_idx in enumerate(hunting_group):
             strat_idx = population[agent_idx]
             if strategies[strat_idx][2] != group_belief:
                 if (payoffs[i] - sunk_cost) > PI_H and np.random.rand() < switch_prob:
                     population[agent_idx] = strat_idx ^ 1
+                    payoffs[i] -= sunk_cost 
 
     return hunting_group, payoffs
 
